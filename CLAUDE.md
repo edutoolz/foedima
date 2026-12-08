@@ -18,6 +18,9 @@ Auswertungshilfe für zwei FÖDiMA-Standortbestimmungen (PIKAS/DZLM), die Joshua
   Klassenübersicht (Druck/PDF): ganze Klasse auf einem Blatt – Überschrift, Klasse, Zeitraum (frei einstellbar, sonst die
   Messdaten), Kennzahlen, je Kind Messung 1/2 + Verlaufsbalken + Veränderung, Sortierung. Export über „Drucken → Als PDF sichern“.
   Diese Angaben liegen in `S.bericht[test]` (neu Dez. 2026; ältere Speicherstände laufen ohne).
+- Gruppen: Kinder kommen aus verschiedenen Klassen (z. B. B1–B4). Optionales Feld `kind.gruppe`, wählbar in der Eingabe
+  unter jedem Namen („+ neu …“ legt eine an) oder beim Hinzufügen für alle eingefügten Namen. Klassenübersicht filtert nach
+  Gruppe oder druckt „jede Gruppe einzeln“ (je Gruppe eine Seite, Kinder ohne Gruppe extra). CSV enthält die Gruppe.
 - Wichtig: Schlüssel `foedima-auswertung-v1` und die Struktur von `kinder`/`daten`/`datum` nie ändern – Kolleginnen haben
   dort schon Daten im Browser. Neue Felder nur zusätzlich und optional.
 - Aufgaben stehen im Objekt `TESTS` oben im Skript (id, Beschriftung, Lösung). Neue Standortbestimmung = neuer Eintrag dort.

@@ -77,6 +77,9 @@ dialog textarea{width:100%;height:150px;padding:8px;border:1px solid var(--line)
 .rb label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut)}
 .rb input,.rb select{padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:#fff;font-size:14px}
 .rb input.w{width:330px}
+.gsel{font-size:12px;padding:2px 4px;border:1px solid var(--line);border-radius:6px;background:#fff;max-width:96px}
+.rep+.rep{margin-top:40px}
+@media print{.rep+.rep{break-before:page;margin-top:0}}
 .rep{max-width:980px}
 .rep-head{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;margin-bottom:4px}
 .rep-head h2{margin:0;font-size:22px}
@@ -147,6 +150,9 @@ dialog textarea{width:100%;height:150px;padding:8px;border:1px solid var(--line)
   <h3 style="margin-top:0">Kinder hinzufügen</h3>
   <p class="hint">Ein Name pro Zeile. Du kannst eine ganze Liste einfügen.</p>
   <textarea id="namen" placeholder="Anna&#10;Ben&#10;Chiara"></textarea>
+  <label class="hint" style="display:block;margin-top:10px">Gruppe / Klasse dieser Kinder (optional)
+    <input id="dlg-gruppe" list="gruppen-liste" placeholder="z. B. B3" style="display:block;margin-top:4px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;width:140px"></label>
+  <datalist id="gruppen-liste"></datalist>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
     <button class="btn lite" id="dlg-x">Abbrechen</button>
     <button class="btn dark" id="dlg-ok">Hinzufügen</button>
@@ -225,6 +231,12 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':
 const uid = () => Math.random().toString(36).slice(2,9);
 const T = () => TESTS[S.test];
 const kinder = () => [...S.kinder].sort((a,b) => a.name.localeCompare(b.name,'de'));
+/* Gruppen (z. B. Klassen B1–B4): optionales Feld kind.gruppe – ältere Speicherstände haben es nicht */
+const sortGr = (a,b) => a.localeCompare(b,'de',{numeric:true});
+const gruppen = () => [...new Set(S.kinder.map(k => k.gruppe).filter(Boolean))].sort(sortGr);
+function gruppenSelect(k){
+  return `<select class="gsel" data-gk="${k.id}" title="Gruppe von ${esc(k.name)}"><option value="">–</option>${gruppen().map(g => `<option${k.gruppe===g?' selected':''}>${esc(g)}</option>`).join('')}<option value="__neu">+ neu …</option></select>`;
+}
 function wert(kid, m, id){ return (((S.daten[S.test][kid]||{})['m'+m])||{})[id]; }
 function setze(kid, m, id){
   const d = S.daten[S.test][kid] = S.daten[S.test][kid] || {m1:{},m2:{}};
@@ -256,6 +268,8 @@ function renderEingabe(){
   let h = `<p class="legend">Feld antippen: erst <b style="color:var(--ok)">✓ richtig</b>, dann <b style="color:var(--bad)">✗ falsch</b>, dann wieder leer (= nicht bewertet, zählt nicht mit). Pro Kind zwei Spalten: <span class="ml ml1">1</span> erste und <span class="ml ml2">2</span> zweite Messung. Mit der Maus über einer Aufgabe steht die Lösung.</p>
   <div class="wrap"><table><thead><tr><th class="nm">Aufgabe</th>`;
   ks.forEach(k => h += `<th colspan="2" class="grp kn">${esc(k.name)} <button class="x" data-del="${k.id}" title="Kind löschen">×</button></th>`);
+  h += '</tr><tr><th class="nm" style="font-weight:400;font-size:12px;color:var(--mut)">Gruppe / Klasse</th>';
+  ks.forEach(k => h += `<th colspan="2" class="grp">${gruppenSelect(k)}</th>`);
   h += '</tr><tr><th class="nm"></th>';
   ks.forEach(() => h += '<th class="grp"><span class="ml ml1">1</span></th><th><span class="ml ml2">2</span></th>');
   h += '</tr></thead><tbody>';
@@ -345,7 +359,7 @@ function renderBericht(){
   if (!kinder().length) return $('#v-bericht').innerHTML = '<div class="empty">Noch keine Kinder.</div>';
   $('#v-bericht').innerHTML = `<div class="rb noprint">
       <label>Überschrift <input class="w" data-b="titel" value="${esc(b.titel ?? BTITEL[S.test])}"></label>
-      <label>Klasse <input data-b="klasse" value="${esc(b.klasse||'')}" placeholder="z. B. B4" style="width:90px"></label>
+      <label>Gruppe / Klasse <select data-b="gruppe">${[['','alle Kinder zusammen'],['__einzeln','jede Gruppe einzeln (je 1 Seite)'],...gruppen().map(g=>[g,g]),...(S.kinder.some(k=>!k.gruppe)&&gruppen().length?[['__ohne','ohne Gruppe']]:[])].map(([v,l])=>`<option value="${esc(v)}"${(b.gruppe||'')===v?' selected':''}>${esc(l)}</option>`).join('')}</select></label>
       <label>Zeitraum von <input type="date" data-b="von" value="${esc(b.von||'')}"></label>
       <label>bis <input type="date" data-b="bis" value="${esc(b.bis||'')}"></label>
       <label>Sortieren <select data-b="sort">${[['name','nach Name'],['m2','nach Messung 2'],['d','nach Veränderung']].map(([v,l])=>`<option value="${v}"${(b.sort||'name')===v?' selected':''}>${l}</option>`).join('')}</select></label>
@@ -364,9 +378,22 @@ function dumbbell(a, b){
   return h + '</div>';
 }
 function berichtHTML(){
+  const b = B(), sel = b.gruppe || '', alle = kinder();
+  if (sel==='__einzeln') {
+    const teile = gruppen().map(g => blattHTML(alle.filter(k => k.gruppe===g), g));
+    const ohne = alle.filter(k => !k.gruppe);
+    if (ohne.length) teile.push(blattHTML(ohne, '', 'ohne Gruppe'));
+    return teile.join('') || '<div class="empty">Noch keine Gruppen vergeben. In der Eingabe unter jedem Namen die Gruppe wählen.</div>';
+  }
+  if (sel==='__ohne') return blattHTML(alle.filter(k => !k.gruppe), '', 'ohne Gruppe');
+  if (sel && !gruppen().includes(sel)) b.gruppe = '';   /* Gruppe gibt es nicht mehr */
+  return sel && gruppen().includes(sel) ? blattHTML(alle.filter(k => k.gruppe===sel), sel) : blattHTML(alle, '');
+}
+function blattHTML(ks, klasse, zusatz){
   const t = T(), b = B(), d1 = S.datum[S.test][1], d2 = S.datum[S.test][2];
   const von = b.von || d1, bis = b.bis || d2;
-  let rows = kinder().map(k => { const a = score(k.id,1,t.items), c = score(k.id,2,t.items); return {k, a, c, d:delta(a,c)}; });
+  if (!ks.length) return '<div class="empty">In dieser Gruppe sind keine Kinder.</div>';
+  let rows = ks.map(k => { const a = score(k.id,1,t.items), c = score(k.id,2,t.items); return {k, a, c, d:delta(a,c)}; });
   const nz = v => v===null ? -1e9 : v;
   if (b.sort==='m2') rows.sort((x,y) => nz(y.c.pct)-nz(x.c.pct));
   if (b.sort==='d') rows.sort((x,y) => nz(y.d)-nz(x.d));
@@ -376,7 +403,7 @@ function berichtHTML(){
   const titel = b.titel ?? BTITEL[S.test];
   let h = `<div class="rep">
     <div class="rep-head"><h2>${esc(titel)}</h2>${von||bis?`<div class="rep-zr">Zeitraum: ${fmtDk(von)}${bis?' – '+fmtDk(bis):''}</div>`:''}</div>
-    <p class="rep-sub">Vorher-Nachher-Vergleich der Standortbestimmungen${b.klasse?' der Klasse '+esc(b.klasse):''} · FÖDiMA ${esc(t.code)}</p>
+    <p class="rep-sub">Vorher-Nachher-Vergleich der Standortbestimmungen${klasse?' der Klasse '+esc(klasse):zusatz?' – Kinder '+esc(zusatz):''} · FÖDiMA ${esc(t.code)}</p>
     <div class="kpi">
       <div><small>Klassenschnitt Messung 1${d1?' · '+fmtDt(d1):''}</small><b>${fmtP(p1)}</b></div>
       <div><small>Klassenschnitt Messung 2${d2?' · '+fmtDt(d2):''}</small><b>${fmtP(p2)}</b></div>
@@ -414,16 +441,26 @@ document.addEventListener('click', e => {
   if (del) { const k = S.kinder.find(x => x.id===del.dataset.del); if (confirm(`„${k.name}“ und alle Eingaben dieses Kindes löschen?`)) { S.kinder = S.kinder.filter(x => x!==k); for (const t in S.daten) delete S.daten[t][k.id]; save(); render(); } return; }
   if (e.target.id==='b-csv' || e.target.id==='b-csv2') csv();
 });
-document.addEventListener('change', e => { if (e.target.id==='sel-kind') { S.kind = e.target.value; save(); render(); } });
+document.addEventListener('change', e => {
+  if (e.target.id==='sel-kind') { S.kind = e.target.value; save(); render(); }
+  if (e.target.dataset && e.target.dataset.gk) {
+    const k = S.kinder.find(x => x.id===e.target.dataset.gk); let g = e.target.value;
+    if (g==='__neu') { g = (prompt(`Neue Gruppe / Klasse für ${k.name} (z. B. B3):`)||'').trim(); if (!g) { render(); return; } }
+    if (g) k.gruppe = g; else delete k.gruppe;
+    const w = document.querySelector('.wrap'), x = w ? w.scrollLeft : 0, y = w ? w.scrollTop : 0;
+    save(); render(); const w2 = document.querySelector('.wrap'); if (w2) { w2.scrollLeft = x; w2.scrollTop = y; }
+  }
+});
 /* Klassenübersicht: Eingaben sofort in die Vorschau übernehmen (ohne die Eingabefelder neu zu bauen) */
 document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.b; if (!k) return; B()[k] = e.target.value; save(); $('#rep').innerHTML = berichtHTML(); });
 $('#d1').onchange = e => { S.datum[S.test][1] = e.target.value; save(); render(); };
 $('#d2').onchange = e => { S.datum[S.test][2] = e.target.value; save(); render(); };
 
-$('#b-kinder').onclick = () => { $('#namen').value=''; $('#dlg').showModal(); $('#namen').focus(); };
+$('#b-kinder').onclick = () => { $('#namen').value=''; $('#dlg-gruppe').value=''; $('#gruppen-liste').innerHTML = gruppen().map(g=>`<option value="${esc(g)}">`).join(''); $('#dlg').showModal(); $('#namen').focus(); };
 $('#dlg-x').onclick = () => $('#dlg').close();
 $('#dlg-ok').onclick = () => {
-  $('#namen').value.split('\n').map(s => s.trim()).filter(Boolean).forEach(n => S.kinder.push({id:uid(), name:n}));
+  const gr = $('#dlg-gruppe').value.trim();
+  $('#namen').value.split('\n').map(s => s.trim()).filter(Boolean).forEach(n => S.kinder.push(gr ? {id:uid(), name:n, gruppe:gr} : {id:uid(), name:n}));
   save(); $('#dlg').close(); render();
 };
 $('#b-sichern').onclick = () => {
@@ -438,9 +475,9 @@ $('#f-laden').onchange = e => {
   e.target.value = '';
 };
 function csv(){
-  const t = T(), rows = [['Name','Fehler 1','richtig 1 (%)','Fehler 2','richtig 2 (%)','Veränderung (Prozentpunkte)']];
+  const t = T(), rows = [['Name','Gruppe','Fehler 1','richtig 1 (%)','Fehler 2','richtig 2 (%)','Veränderung (Prozentpunkte)']];
   for (const k of kinder()) { const a = score(k.id,1,t.items), b = score(k.id,2,t.items), d = delta(a,b);
-    rows.push([k.name, a.n?a.f:'', a.pct===null?'':Math.round(a.pct), b.n?b.f:'', b.pct===null?'':Math.round(b.pct), d===null?'':Math.round(d)]); }
+    rows.push([k.name, k.gruppe||'', a.n?a.f:'', a.pct===null?'':Math.round(a.pct), b.n?b.f:'', b.pct===null?'':Math.round(b.pct), d===null?'':Math.round(d)]); }
   const txt = '﻿' + rows.map(r => r.map(x => '"'+String(x).replace(/"/g,'""')+'"').join(';')).join('\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], {type:'text/csv'}));
   a.download = 'FOEDIMA-' + t.code + '.csv'; a.click();
