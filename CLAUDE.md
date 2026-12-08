@@ -14,7 +14,12 @@ Auswertungshilfe für zwei FÖDiMA-Standortbestimmungen (PIKAS/DZLM), die Joshua
   Pro Teilaufgabe ein Feld: leer → ✓ richtig → ✗ falsch → leer.
 - Leer = nicht bewertet und zählt nicht mit. Prozent richtig = richtig / (richtig + falsch). Fehler = Anzahl ✗.
 - Veränderung = Prozentpunkte (Messung 2 minus Messung 1), nicht relative Prozent.
-- Ansichten: Eingabe (Tabelle), Pro Kind (mit Druckblatt), Klasse & Aufgaben (Balken je Aufgabe, Überblick, CSV-Export).
+- Ansichten: Eingabe (Tabelle), Pro Kind (mit Druckblatt), Klasse & Aufgaben (Balken je Aufgabe, Überblick, CSV-Export),
+  Klassenübersicht (Druck/PDF): ganze Klasse auf einem Blatt – Überschrift, Klasse, Zeitraum (frei einstellbar, sonst die
+  Messdaten), Kennzahlen, je Kind Messung 1/2 + Verlaufsbalken + Veränderung, Sortierung. Export über „Drucken → Als PDF sichern“.
+  Diese Angaben liegen in `S.bericht[test]` (neu Dez. 2026; ältere Speicherstände laufen ohne).
+- Wichtig: Schlüssel `foedima-auswertung-v1` und die Struktur von `kinder`/`daten`/`datum` nie ändern – Kolleginnen haben
+  dort schon Daten im Browser. Neue Felder nur zusätzlich und optional.
 - Aufgaben stehen im Objekt `TESTS` oben im Skript (id, Beschriftung, Lösung). Neue Standortbestimmung = neuer Eintrag dort.
 - Daten: `localStorage` im Browser (Schlüssel `foedima-auswertung-v1`), dazu „Sichern/Laden“ als JSON-Datei.
   Achtung: andere Browser oder anderer Dateipfad = andere Daten → regelmäßig sichern.
