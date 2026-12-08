@@ -72,13 +72,47 @@ dialog{border:0;border-radius:12px;padding:20px;max-width:440px;width:92%;box-sh
 dialog textarea{width:100%;height:150px;padding:8px;border:1px solid var(--line);border-radius:8px;font:inherit}
 .hint{font-size:12px;color:var(--mut)}
 #print-head{display:none}
+/* Klassenübersicht (Bericht) */
+.rb{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;margin-bottom:16px;padding:12px;background:#f7f9fb;border:1px solid var(--line);border-radius:10px}
+.rb label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut)}
+.rb input,.rb select{padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:#fff;font-size:14px}
+.rb input.w{width:330px}
+.rep{max-width:980px}
+.rep-head{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;margin-bottom:4px}
+.rep-head h2{margin:0;font-size:22px}
+.rep-sub{margin:4px 0 16px;color:#444;font-size:15px}
+.rep-zr{font-size:18px;font-weight:700;white-space:nowrap}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.kpi div{border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+.kpi small{display:block;color:var(--mut);font-size:12px}
+.kpi b{font-size:22px}
+.rep-t{width:100%;border-collapse:collapse;font-size:14px}
+.rep-t th{background:#eef2f5;font-weight:600;font-size:12px;color:#44505c;text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+.rep-t td{padding:6px 8px;border-bottom:1px solid #e7ebef;text-align:left;background:transparent}
+.rep-t td,.rep-t th{border-right:0}
+.rep-t tbody tr:nth-child(even) td{background:#f8fafb}
+.rep-t .n{text-align:center;white-space:nowrap}
+.rep-t .pc{font-weight:700;font-size:16px}
+.rep-t .sm{display:block;font-size:11px;color:var(--mut);font-weight:400}
+.rep-t tfoot td{border-top:2px solid var(--ink);font-weight:700;background:#f1f4f7}
+.rep-t .dl{font-size:16px}
+.db{position:relative;height:22px;min-width:200px}
+.db .ax{position:absolute;left:0;right:0;top:10px;height:2px;background:#e3e8ed}
+.db .tk{position:absolute;top:4px;bottom:4px;width:1px;background:#e3e8ed}
+.db .sg{position:absolute;top:8px;height:6px;border-radius:3px}
+.db .p{position:absolute;top:4px;width:14px;height:14px;margin-left:-7px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+.dbax{display:flex;justify-content:space-between;font-size:10px;color:var(--mut);font-weight:400}
+.rep-note{font-size:11px;color:var(--mut);margin-top:10px}
 @media print{
-  header,nav,.bar,.noprint,#v-eingabe,#v-klasse{display:none!important}
+  header,nav,.bar,.noprint{display:none!important}
   body{background:#fff}main{border:0;margin:0;padding:0}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   #print-head{display:block;font-size:18px;font-weight:700;margin-bottom:8px}
-  #v-kind{display:block!important}
   .wrap{max-height:none;overflow:visible;border:0}
+  .rep{max-width:none}
+  .rep-t tr{break-inside:avoid}
 }
+@page{margin:12mm}
 </style>
 </head>
 <body>
@@ -94,6 +128,7 @@ dialog textarea{width:100%;height:150px;padding:8px;border:1px solid var(--line)
   <button data-v="eingabe">Eingabe</button>
   <button data-v="kind">Pro Kind</button>
   <button data-v="klasse">Klasse &amp; Aufgaben</button>
+  <button data-v="bericht">Klassenübersicht (Druck/PDF)</button>
 </nav>
 <main>
   <p id="warn" class="hint" hidden style="background:#fff3cd;padding:8px 10px;border-radius:8px;color:#7a5b00">Der Browser erlaubt hier kein Speichern. Die Eingaben gehen beim Schließen verloren. Öffne die Datei per Doppelklick im Browser (Chrome/Safari) oder nutze „Sichern (Datei)“.</p>
@@ -105,6 +140,7 @@ dialog textarea{width:100%;height:150px;padding:8px;border:1px solid var(--line)
   <div id="v-eingabe"></div>
   <div id="v-kind"></div>
   <div id="v-klasse"></div>
+  <div id="v-bericht"></div>
 </main>
 
 <dialog id="dlg">
@@ -176,7 +212,8 @@ for (const t of Object.values(TESTS)) {
 /* ---------- Zustand ---------- */
 const KEY = 'foedima-auswertung-v1';
 let S = load();
-function leer(){ return {kinder:[], daten:{mult:{},add:{}}, datum:{mult:{1:'',2:''},add:{1:'',2:''}}, test:'mult', view:'eingabe', kind:null}; }
+/* bericht: Angaben für die Klassenübersicht (Titel, Klasse, Zeitraum) – neu, ältere Speicherstände haben das noch nicht */
+function leer(){ return {kinder:[], daten:{mult:{},add:{}}, datum:{mult:{1:'',2:''},add:{1:'',2:''}}, bericht:{mult:{},add:{}}, test:'mult', view:'eingabe', kind:null}; }
 function load(){ try { return Object.assign(leer(), JSON.parse(localStorage.getItem(KEY)||'{}')); } catch(e){ return leer(); } } /* ohne Speicher: leer starten */
 let speicherOK = true;
 function save(){
@@ -299,13 +336,73 @@ function renderKlasse(){
   $('#v-klasse').innerHTML = h;
 }
 
+/* ---------- Ansicht: Klassenübersicht zum Drucken / als PDF ---------- */
+const BTITEL = {mult:'Matheförderung Multiplikation ZR 100', add:'Matheförderung Halbschriftliche Addition ZR 100'};
+const fmtDk = s => s ? s.split('-').reverse().map((x,i)=>i===2?x.slice(2):x).join('.') : '';
+function B(){ S.bericht = S.bericht || {}; return S.bericht[S.test] = S.bericht[S.test] || {}; }
+function renderBericht(){
+  const b = B();
+  if (!kinder().length) return $('#v-bericht').innerHTML = '<div class="empty">Noch keine Kinder.</div>';
+  $('#v-bericht').innerHTML = `<div class="rb noprint">
+      <label>Überschrift <input class="w" data-b="titel" value="${esc(b.titel ?? BTITEL[S.test])}"></label>
+      <label>Klasse <input data-b="klasse" value="${esc(b.klasse||'')}" placeholder="z. B. B4" style="width:90px"></label>
+      <label>Zeitraum von <input type="date" data-b="von" value="${esc(b.von||'')}"></label>
+      <label>bis <input type="date" data-b="bis" value="${esc(b.bis||'')}"></label>
+      <label>Sortieren <select data-b="sort">${[['name','nach Name'],['m2','nach Messung 2'],['d','nach Veränderung']].map(([v,l])=>`<option value="${v}"${(b.sort||'name')===v?' selected':''}>${l}</option>`).join('')}</select></label>
+      <button class="btn dark" onclick="window.print()">Drucken / als PDF speichern</button>
+      <button class="btn lite" id="b-csv2">CSV (Excel)</button>
+    </div><div id="rep"></div>`;
+  $('#rep').innerHTML = berichtHTML();
+}
+function dumbbell(a, b){
+  const tk = [0,25,50,75,100].map(x => `<i class="tk" style="left:${x}%"></i>`).join('');
+  let h = `<div class="db"><i class="ax"></i>${tk}`;
+  if (a!==null && b!==null) { const lo = Math.min(a,b), hi = Math.max(a,b), col = b>a ? 'var(--ok)' : b<a ? 'var(--bad)' : 'var(--mut)';
+    h += `<i class="sg" style="left:${lo}%;width:${hi-lo}%;background:${col};opacity:.55"></i>`; }
+  if (a!==null) h += `<i class="p" style="left:${a}%;background:var(--m1)"></i>`;
+  if (b!==null) h += `<i class="p" style="left:${b}%;background:var(--m2)"></i>`;
+  return h + '</div>';
+}
+function berichtHTML(){
+  const t = T(), b = B(), d1 = S.datum[S.test][1], d2 = S.datum[S.test][2];
+  const von = b.von || d1, bis = b.bis || d2;
+  let rows = kinder().map(k => { const a = score(k.id,1,t.items), c = score(k.id,2,t.items); return {k, a, c, d:delta(a,c)}; });
+  const nz = v => v===null ? -1e9 : v;
+  if (b.sort==='m2') rows.sort((x,y) => nz(y.c.pct)-nz(x.c.pct));
+  if (b.sort==='d') rows.sort((x,y) => nz(y.d)-nz(x.d));
+  const avg = l => { l = l.filter(v => v!==null); return l.length ? l.reduce((x,y)=>x+y,0)/l.length : null; };
+  const p1 = avg(rows.map(r=>r.a.pct)), p2 = avg(rows.map(r=>r.c.pct)), pd = avg(rows.map(r=>r.d));
+  const mitD = rows.filter(r => r.d!==null), besser = mitD.filter(r => Math.round(r.d)>0).length;
+  const titel = b.titel ?? BTITEL[S.test];
+  let h = `<div class="rep">
+    <div class="rep-head"><h2>${esc(titel)}</h2>${von||bis?`<div class="rep-zr">Zeitraum: ${fmtDk(von)}${bis?' – '+fmtDk(bis):''}</div>`:''}</div>
+    <p class="rep-sub">Vorher-Nachher-Vergleich der Standortbestimmungen${b.klasse?' der Klasse '+esc(b.klasse):''} · FÖDiMA ${esc(t.code)}</p>
+    <div class="kpi">
+      <div><small>Klassenschnitt Messung 1${d1?' · '+fmtDt(d1):''}</small><b>${fmtP(p1)}</b></div>
+      <div><small>Klassenschnitt Messung 2${d2?' · '+fmtDt(d2):''}</small><b>${fmtP(p2)}</b></div>
+      <div><small>Ø Veränderung</small><b>${fmtD(pd)}</b> <small style="display:inline">Prozentpunkte</small></div>
+      <div><small>verbessert</small><b>${besser} von ${mitD.length}</b> <small style="display:inline">Kindern</small></div>
+    </div>
+    <table class="rep-t"><thead><tr><th>Kind</th>
+      <th class="n">Messung 1${d1?'<span class="sm">'+fmtDt(d1)+'</span>':''}</th>
+      <th class="n">Messung 2${d2?'<span class="sm">'+fmtDt(d2)+'</span>':''}</th>
+      <th style="width:38%">Verlauf <span class="lege" style="font-weight:400"><i style="background:var(--m1)"></i>vorher <i style="background:var(--m2)"></i>nachher</span><div class="dbax"><span>0 %</span><span>50 %</span><span>100 %</span></div></th>
+      <th class="n">Veränderung<span class="sm">Prozentpunkte</span></th></tr></thead><tbody>`;
+  const zelle = s => s.n ? `<span class="pc">${fmtP(s.pct)}</span><span class="sm">${s.f} Fehler · ${s.n}/${s.total} bewertet</span>` : '<span class="hint">–</span>';
+  for (const r of rows) h += `<tr><td><b>${esc(r.k.name)}</b></td><td class="n">${zelle(r.a)}</td><td class="n">${zelle(r.c)}</td><td>${dumbbell(r.a.pct, r.c.pct)}</td><td class="n dl">${fmtD(r.d)}</td></tr>`;
+  h += `</tbody><tfoot><tr><td>Klassenschnitt</td><td class="n">${fmtP(p1)}</td><td class="n">${fmtP(p2)}</td><td>${dumbbell(p1,p2)}</td><td class="n dl">${fmtD(pd)}</td></tr></tfoot></table>
+    <p class="rep-note">Prozent = richtig gelöste von den bewerteten Teilaufgaben (insgesamt ${t.items.length} Teilaufgaben). Veränderung = Messung 2 minus Messung 1 in Prozentpunkten.</p></div>`;
+  return h;
+}
+
 /* ---------- Steuerung ---------- */
 function render(){
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v===S.view));
   $('#tests').innerHTML = Object.entries(TESTS).map(([id,t]) => `<button data-t="${id}" class="${id===S.test?'on':''}">${esc(t.name)}</button>`).join('');
   $('#d1').value = S.datum[S.test][1]; $('#d2').value = S.datum[S.test][2];
-  for (const v of ['eingabe','kind','klasse']) $('#v-'+v).style.display = v===S.view ? 'block' : 'none';
-  ({eingabe:renderEingabe, kind:renderKind, klasse:renderKlasse})[S.view]();
+  if (!['eingabe','kind','klasse','bericht'].includes(S.view)) S.view = 'eingabe';
+  for (const v of ['eingabe','kind','klasse','bericht']) $('#v-'+v).style.display = v===S.view ? 'block' : 'none';
+  ({eingabe:renderEingabe, kind:renderKind, klasse:renderKlasse, bericht:renderBericht})[S.view]();
   const tr = document.querySelector('thead tr'); if (tr) document.documentElement.style.setProperty('--h1', tr.offsetHeight+'px');
 }
 document.addEventListener('click', e => {
@@ -315,9 +412,11 @@ document.addEventListener('click', e => {
   const nv = e.target.closest('nav [data-v]'); if (nv) { S.view = nv.dataset.v; save(); return render(); }
   const del = e.target.closest('[data-del]');
   if (del) { const k = S.kinder.find(x => x.id===del.dataset.del); if (confirm(`„${k.name}“ und alle Eingaben dieses Kindes löschen?`)) { S.kinder = S.kinder.filter(x => x!==k); for (const t in S.daten) delete S.daten[t][k.id]; save(); render(); } return; }
-  if (e.target.id==='b-csv') csv();
+  if (e.target.id==='b-csv' || e.target.id==='b-csv2') csv();
 });
 document.addEventListener('change', e => { if (e.target.id==='sel-kind') { S.kind = e.target.value; save(); render(); } });
+/* Klassenübersicht: Eingaben sofort in die Vorschau übernehmen (ohne die Eingabefelder neu zu bauen) */
+document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.b; if (!k) return; B()[k] = e.target.value; save(); $('#rep').innerHTML = berichtHTML(); });
 $('#d1').onchange = e => { S.datum[S.test][1] = e.target.value; save(); render(); };
 $('#d2').onchange = e => { S.datum[S.test][2] = e.target.value; save(); render(); };
 
