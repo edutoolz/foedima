@@ -1,12 +1,13 @@
 # FOEDIMA-Auswertung
 
-Auswertungshilfe für zwei FÖDiMA-Standortbestimmungen (PIKAS/DZLM), die Joshua jeweils zweimal durchführt (Messung 1 und 2):
-**Multiplikation ZR 100 (OV100M)** und **Addition ZR 100 (OV100A)**, je 6 Aufgaben. Eine HTML-Datei, läuft nur lokal im Browser.
+Auswertungshilfe für sechs FÖDiMA-Standortbestimmungen (PIKAS/DZLM), je Messung 1 und 2. Nutzen: Joshua und Kolleginnen.
+Schlüssel in `TESTS`: `mult` Multiplikation ZR 100, `add` Addition ZR 100, `sub` Subtraktion ZR 100, `div` Division ZR 100,
+`zv100` Zahlverständnis ZR 100, `zr20` Addition und Subtraktion ZR 20. Eine HTML-Datei, läuft nur lokal im Browser.
 
 ## Dateien
 
 - `index.html` – die App (Doppelklick oder online). Vanilla JS, keine Abhängigkeiten, kein Build.
-- `pdf/standort1-multiplikation.pdf`, `pdf/standort2-addition.pdf` – die Original-Arbeitsblätter, nach denen die Aufgabenliste gebaut ist.
+- `pdf/standort1-…pdf` bis `standort6-…pdf` – die Original-Arbeitsblätter, nach denen die Aufgabenliste gebaut ist.
 
 ## Bedienung / Logik
 
@@ -23,7 +24,9 @@ Auswertungshilfe für zwei FÖDiMA-Standortbestimmungen (PIKAS/DZLM), die Joshua
   Gruppe oder druckt „jede Gruppe einzeln“ (je Gruppe eine Seite, Kinder ohne Gruppe extra). CSV enthält die Gruppe.
 - Wichtig: Schlüssel `foedima-auswertung-v1` und die Struktur von `kinder`/`daten`/`datum` nie ändern – Kolleginnen haben
   dort schon Daten im Browser. Neue Felder nur zusätzlich und optional.
-- Aufgaben stehen im Objekt `TESTS` oben im Skript (id, Beschriftung, Lösung). Neue Standortbestimmung = neuer Eintrag dort.
+- Aufgaben stehen im Objekt `TESTS` oben im Skript (id, Beschriftung, Lösung). Neue Standortbestimmung = neuer Eintrag dort plus
+  Überschrift in `BTITEL`; `ergaenze()` legt fehlende Daten-Fächer in alten Speicherständen an. Vorhandene ids nie ändern.
+- Klassenübersicht zeigt nur Kinder, die bei der gewählten Standortbestimmung mindestens eine Bewertung haben.
 - Daten: `localStorage` im Browser (Schlüssel `foedima-auswertung-v1`), dazu „Sichern/Laden“ als JSON-Datei.
   Achtung: andere Browser oder anderer Dateipfad = andere Daten → regelmäßig sichern.
 
