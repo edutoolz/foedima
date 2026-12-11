@@ -26,6 +26,9 @@ main{background:var(--card);margin:0 18px 30px;border:1px solid var(--line);bord
 .bar input[type=text],.bar input[type=date],.bar select{padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:#fff}
 .tabs2{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
 #tests{flex-wrap:wrap}
+/* Messung 1 und 2 brechen nur gemeinsam um */
+.mess{display:flex;gap:16px}.mess label{white-space:nowrap}
+@media (max-width:520px){.mess{flex-wrap:wrap;gap:8px 16px}}
 .tabs2 button{border:0;background:#fff;padding:7px 14px;cursor:pointer}
 .tabs2 button.on{background:var(--acc);color:#fff;font-weight:600}
 .legend{font-size:13px;color:var(--mut);margin:0 0 10px}
@@ -138,8 +141,10 @@ dialog textarea{width:100%;height:150px;padding:8px;border:1px solid var(--line)
   <p id="warn" class="hint" hidden style="background:#fff3cd;padding:8px 10px;border-radius:8px;color:#7a5b00">Der Browser erlaubt hier kein Speichern. Die Eingaben gehen beim Schließen verloren. Öffne die Datei per Doppelklick im Browser (Chrome/Safari) oder nutze „Sichern (Datei)“.</p>
   <div class="bar">
     <div class="tabs2" id="tests"></div>
-    <label>Messung 1 <input type="date" id="d1"></label>
-    <label>Messung 2 <input type="date" id="d2"></label>
+    <div class="mess">
+      <label>Messung 1 <input type="date" id="d1"></label>
+      <label>Messung 2 <input type="date" id="d2"></label>
+    </div>
   </div>
   <div id="v-eingabe"></div>
   <div id="v-kind"></div>
